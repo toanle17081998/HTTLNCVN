@@ -35,7 +35,7 @@ export class ReportService {
       [user.profile?.first_name, user.profile?.last_name].filter(Boolean).join(' ') || user.username,
     ]));
     const gradeCount = (status: string) => grades.find((item) => item.status === status)?._count._all ?? 0;
-    const completed = gradeCount('completed');
+    const completed = gradeCount('completed') + gradeCount('passed');
     const enrolled = grades.reduce((total, item) => total + item._count._all, 0);
 
     return {

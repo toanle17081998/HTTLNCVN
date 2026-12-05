@@ -1303,10 +1303,7 @@ function ClassScoresModal({ unit, onClose }: ClassScoresModalProps) {
                       <td className="px-6 py-4">
                         {courseScore.score !== null ? (
                           <span className="text-sm font-extrabold text-[var(--brand-primary)] bg-[var(--brand-muted)] px-2.5 py-1 rounded-lg">
-                            {courseScore.score_display ||
-                              (courseScore.total_questions > 0
-                                ? `${courseScore.score}/${courseScore.total_questions}`
-                                : courseScore.score)}
+                            {courseScore.score_display || `${courseScore.score}%`}
                           </span>
                         ) : (
                           <span className="text-sm text-[var(--text-tertiary)]">—</span>
@@ -1326,7 +1323,7 @@ function ClassScoresModal({ unit, onClose }: ClassScoresModalProps) {
                                 )}
                               >
                                 {qa.score !== null
-                                  ? (qa.score_display || (qa.total_questions > 0 ? `${qa.score}/${qa.total_questions}` : qa.score))
+                                  ? (qa.score_display || `${qa.score}%`)
                                   : t("admin.churchUnits.scores.started")}
                               </span>
                             </div>

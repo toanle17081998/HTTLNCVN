@@ -423,7 +423,7 @@ export class ChurchUnitRepository {
             select: { id: true },
           },
           members: {
-            select: { user_id: true },
+            select: { auto_assign_schedule: true, role: true, user_id: true },
           },
         },
         where: { id },
@@ -433,27 +433,10 @@ export class ChurchUnitRepository {
         return null;
       }
 
-      if (dto.assigned_course_ids !== undefined) {
-        await tx.churchUnit.update({
-          data: {
-            courses: {
-              disconnect: existing.courses.map((c) => ({ id: c.id })),
-            },
-          },
-          where: { id },
-        });
-
-        if (dto.assigned_course_ids.length > 0) {
-          await tx.churchUnit.update({
-            data: {
-              courses: {
-                connect: dto.assigned_course_ids.map((courseId) => ({ id: courseId })),
-              },
-            },
-            where: { id },
-          });
-        }
-      }
+      const previousCourseIds = new Set(existing.courses.map(({ id }) => id));
+      const finalCourseIds = new Set(dto.assigned_course_ids ?? previousCourseIds);
+      const addedCourseIds = [...finalCourseIds].filter((id) => !previousCourseIds.has(id));
+      const removedCourseIds = [...previousCourseIds].filter((id) => !finalCourseIds.has(id));
 
       await tx.churchUnit.update({
         data: {
@@ -467,6 +450,12 @@ export class ChurchUnitRepository {
           ...(dto.parent_id !== undefined && { parent_id: dto.parent_id ?? null }),
           ...(dto.sort_order !== undefined && { sort_order: dto.sort_order }),
           ...(dto.type !== undefined && { type: dto.type }),
+          ...((addedCourseIds.length > 0 || removedCourseIds.length > 0) && {
+            courses: {
+              connect: addedCourseIds.map((id) => ({ id })),
+              disconnect: removedCourseIds.map((id) => ({ id })),
+            },
+          }),
         },
         where: { id },
       });
@@ -500,10 +489,22 @@ export class ChurchUnitRepository {
           }
         }
 
-        await tx.churchUnitMember.deleteMany({ where: { church_unit_id: id } });
-        if (memberData.length > 0) {
+        const previousMembers = new Map(existing.members.map((member) => [member.user_id, member]));
+        const nextUserIds = new Set(memberData.map((member) => member.user_id));
+        const removedMembers = existing.members.filter((member) => !nextUserIds.has(member.user_id));
+        const changedMembers = memberData.filter((member) => {
+          const previous = previousMembers.get(member.user_id);
+          return !previous || previous.role !== member.role ||
+            previous.auto_assign_schedule !== member.auto_assign_schedule;
+        });
+
+        const replacedUserIds = [...removedMembers, ...changedMembers].map((member) => member.user_id);
+        if (replacedUserIds.length > 0) {
+          await tx.churchUnitMember.deleteMany({ where: { church_unit_id: id, user_id: { in: replacedUserIds } } });
+        }
+        if (changedMembers.length > 0) {
           await tx.churchUnitMember.createMany({
-            data: memberData.map((m) => ({
+            data: changedMembers.map((m) => ({
               church_unit_id: id,
               user_id: m.user_id,
               role: m.role,
@@ -574,31 +575,27 @@ export class ChurchUnitRepository {
         }
       }
 
-      const isClass = dto.type === 'class' || (dto.type === undefined && existing.type === 'class');
-      if (isClass) {
-        const finalCourseIds = dto.assigned_course_ids !== undefined
-          ? dto.assigned_course_ids
-          : existing.courses.map((c) => c.id);
+      const wasClass = existing.type === 'class';
+      const isClass = (dto.type ?? existing.type) === 'class';
+      if (wasClass || isClass) {
+        const previousUserIds = new Set(existing.members.map((member) => member.user_id));
+        const finalUserIds = new Set((memberData ?? existing.members).map((member) => member.user_id));
+        const addedUserIds = [...finalUserIds].filter((userId) => !previousUserIds.has(userId));
+        const removedUserIds = [...previousUserIds].filter((userId) => !finalUserIds.has(userId));
+        const retainedCourseIds = [...previousCourseIds].filter((courseId) => finalCourseIds.has(courseId));
 
-        let finalUserIds: string[] = [];
-        if (memberData !== null) {
-          finalUserIds = memberData.map((m) => m.user_id);
-        } else {
-          const currentMembers = await tx.churchUnitMember.findMany({
-            where: { church_unit_id: id },
-            select: { user_id: true },
-          });
-          finalUserIds = currentMembers.map((m) => m.user_id);
+        if (wasClass) {
+          await this.revokeMembersFromCourses(tx, [...previousUserIds], isClass ? removedCourseIds : [...previousCourseIds], id);
+          if (isClass) {
+            await this.revokeMembersFromCourses(tx, removedUserIds, retainedCourseIds, id);
+          }
         }
-
-        const previousCourseIds = existing.courses.map((course) => course.id);
-        const previousUserIds = existing.members.map((member) => member.user_id);
-        const removedCourseIds = previousCourseIds.filter((courseId) => !finalCourseIds.includes(courseId));
-        const removedUserIds = previousUserIds.filter((userId) => !finalUserIds.includes(userId));
-        await this.revokeMembersFromCourses(tx, previousUserIds, removedCourseIds, id);
-        await this.revokeMembersFromCourses(tx, removedUserIds, finalCourseIds, id);
-
-        await this.enrollMembersToCourses(tx, finalUserIds, finalCourseIds);
+        if (isClass) {
+          await this.enrollMembersToCourses(tx, [...finalUserIds], wasClass ? addedCourseIds : [...finalCourseIds]);
+          if (wasClass) {
+            await this.enrollMembersToCourses(tx, addedUserIds, retainedCourseIds);
+          }
+        }
       }
 
       return tx.churchUnit.findUnique({
@@ -694,6 +691,9 @@ export class ChurchUnitRepository {
               course_id: true,
             },
           },
+          snapshots: {
+            select: { template: { select: { lesson: { select: { course_id: true } } } } },
+          },
         },
         where: {
           user_id: { in: memberIds },
@@ -734,7 +734,9 @@ export class ChurchUnitRepository {
           .filter(
             (qa) =>
               qa.user_id === user.id &&
-              (qa.test_availability?.course_id === course.id || !qa.test_availability_id),
+              (qa.test_availability
+                ? qa.test_availability.course_id === course.id
+                : qa.snapshots.some(({ template }) => template?.lesson?.course_id === course.id)),
           )
           .sort(
             (a, b) =>
@@ -765,32 +767,25 @@ export class ChurchUnitRepository {
 
         const latestCompleted = attemptsForCourse.find((a) => a.completed_at)?.completed_at;
 
-        const scoreDisplay =
-          computedScore !== null
-            ? totalQuestions > 0
-              ? `${computedScore}/${totalQuestions}`
-              : `${computedScore}`
-            : null;
-
         return {
           course_id: course.id,
           course_title_en: course.title_en,
           course_title_vi: course.title_vi,
           score: computedScore,
           total_questions: totalQuestions,
-          score_display: scoreDisplay,
+          score_display: computedScore === null ? null : `${computedScore}%`,
           status: computedStatus,
           completed_at: grade?.completed_at ? grade.completed_at.toISOString() : latestCompleted ? latestCompleted.toISOString() : null,
           quiz_attempts: attemptsForCourse.map((qa) => {
             const qTotal = qa.quiz?._count?.quiz_maps || 0;
-            const qScore = qa.total_score ? Number(qa.total_score) : 0;
+            const qScore = qa.total_score === null ? null : Number(qa.total_score);
             return {
               quiz_id: qa.quiz?.id,
               quiz_title_en: qa.quiz?.title_en,
               quiz_title_vi: qa.quiz?.title_vi,
-              score: qa.total_score ? Number(qa.total_score) : null,
+              score: qScore,
               total_questions: qTotal,
-              score_display: qa.total_score !== null ? (qTotal > 0 ? `${qScore}/${qTotal}` : `${qScore}`) : null,
+              score_display: qScore === null ? null : `${qScore}%`,
               is_completed: qa.is_completed ?? false,
               started_at: qa.started_at.toISOString(),
               completed_at: qa.completed_at ? qa.completed_at.toISOString() : null,

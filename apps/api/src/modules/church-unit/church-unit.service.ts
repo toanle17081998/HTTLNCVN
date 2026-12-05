@@ -41,7 +41,6 @@ export class ChurchUnitService {
   }
 
   async update(id: string, dto: UpdateChurchUnitDto): Promise<ChurchUnitDto> {
-    await this.findById(id);
     await this.validateWrite(dto, id);
 
     const unit = await this.churchUnitRepository.update(id, dto);

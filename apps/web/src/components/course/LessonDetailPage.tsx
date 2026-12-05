@@ -97,7 +97,7 @@ export function LessonDetailPage({ courseSlug, lessonId }: LessonDetailPageProps
   const startQuiz = useStartQuizMutation();
   const deleteTemplate = useDeleteTemplateMutation(lessonId);
   const deleteLesson = useDeleteLessonMutation(courseSlug);
-  const lesson = lessonQuery.data;
+  const lesson = lessonQuery.isError || lessonQuery.isFetching ? undefined : lessonQuery.data;
   const readerLang = locale;
   const body = getLocalizedField(lesson, "content_markdown", readerLang);
   const isHtml = isRichTextHtml(body);
@@ -117,9 +117,10 @@ export function LessonDetailPage({ courseSlug, lessonId }: LessonDetailPageProps
     <PageLayout
       description={localize(lesson?.course, "title", t("lesson.label"))}
       eyebrow={localize(lesson?.course, "title", t("lesson.label"))}
+      showHeroImage={false}
       title={localize(lesson, "title", t("lesson.label"))}
     >
-      {lessonQuery.isLoading ? (
+      {lessonQuery.isFetching ? (
         <LessonContentSkeleton label={t("admin.courses.loadingLessons")} />
       ) : null}
 

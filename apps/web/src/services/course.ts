@@ -310,6 +310,7 @@ export const courseApi = {
   },
   async detail(slug: string) {
     const item = await apiRequest<Course>(`/courses/${encodeURIComponent(slug)}`, {
+      cache: "no-store",
       token: getStoredTokens()?.accessToken,
     });
     return {
@@ -340,6 +341,7 @@ export const courseApi = {
   lesson(courseSlug: string, lessonId: string) {
     return apiRequest<Lesson>(
       `/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonId)}`,
+      { cache: "no-store" },
     );
   },
   createLesson(courseSlug: string, dto: CreateLessonDto) {
@@ -507,7 +509,8 @@ export function useCourseQuery(slug?: string, placeholderData?: Course | null) {
     placeholderData: placeholderData ?? undefined,
     queryFn: () => courseApi.detail(slug ?? ""),
     queryKey: courseKeys.detail(slug ?? ""),
-    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 }
 
@@ -516,7 +519,8 @@ export function useLessonQuery(courseSlug?: string, lessonId?: string) {
     enabled: Boolean(courseSlug && lessonId),
     queryFn: () => courseApi.lesson(courseSlug ?? "", lessonId ?? ""),
     queryKey: courseKeys.lesson(lessonId ?? ""),
-    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 }
 

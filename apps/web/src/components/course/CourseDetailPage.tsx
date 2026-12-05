@@ -35,7 +35,7 @@ export function CourseDetailPage({ initialCourse, slug }: CourseDetailPageProps)
   const deleteCourse = useDeleteCourseMutation();
   const deleteLesson = useDeleteLessonMutation(slug);
 
-  const course = courseQuery.data;
+  const course = courseQuery.isError ? undefined : courseQuery.data;
 
   const rawDescription = localize(course, "description");
   const descriptionHtml = rawDescription
@@ -44,7 +44,7 @@ export function CourseDetailPage({ initialCourse, slug }: CourseDetailPageProps)
       : markdownToHtml(rawDescription)
     : "";
 
-  if (courseQuery.isLoading) return <CourseDetailSkeleton />;
+  if (courseQuery.isFetching) return <CourseDetailSkeleton />;
 
   return (
     <PageLayout

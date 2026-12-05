@@ -89,8 +89,15 @@ export function AdminReports() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Metric label={t("admin.reports.eventCheckIns")} value={report.attendance.event_check_ins} />
               <Metric label={t("admin.reports.eventParticipants")} value={report.attendance.unique_event_attendees} />
-              <Metric label={t("admin.reports.courseCheckIns")} value={report.attendance.course_check_ins} />
-              <Metric label={t("admin.reports.courseAttendees")} value={report.attendance.unique_course_attendees} />
+            </div>
+          </section>
+          <section>
+            <Title as="h2" className="mb-4" tone="inherit" variant="card">
+              {t("admin.reports.courseAccess")}
+            </Title>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric label={t("admin.reports.courseAccessGrants")} value={report.attendance.course_check_ins} />
+              <Metric label={t("admin.reports.membersWithCourseAccess")} value={report.attendance.unique_course_attendees} />
             </div>
           </section>
           <section>
