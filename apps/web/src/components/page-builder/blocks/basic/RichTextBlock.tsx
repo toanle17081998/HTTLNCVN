@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button, Textarea, cn } from "@/components/ui";
 import { isRichTextHtml, markdownToHtml } from "@/components/article/articleEditorUtils";
+import "@/components/article/CkDocumentEditor.css";
 import { Field, NativeSelect, BoxSettings, defaultBoxProps } from "../../shared/settings";
 import { buildBoxStyle, useIsMobile } from "../../shared/helpers";
 import { NodeFrame } from "../../shared/NodeFrame";
@@ -30,15 +31,11 @@ type RichTextProps = BoxProps & {
 };
 
 const PROSE_CLASSES =
-  "min-w-0 max-w-full [overflow-wrap:anywhere] text-[length:var(--section-body-size)] leading-[var(--section-body-leading)] text-[var(--text-secondary)] " +
+  "rich-text-headings min-w-0 max-w-full [overflow-wrap:anywhere] text-[length:var(--section-body-size)] leading-[var(--section-body-leading)] text-[var(--text-secondary)] " +
   "[&>*:first-child]:mt-0 [&>*:last-child]:mb-0 " +
   "[&_a]:font-semibold [&_a]:text-[var(--brand-primary)] [&_a]:underline [&_a]:underline-offset-2 " +
   "[&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--brand-primary)] [&_blockquote]:pl-4 [&_blockquote]:italic " +
   "[&_code]:rounded [&_code]:bg-[var(--brand-muted)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em] " +
-  "[&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-[var(--text-primary)] " +
-  "[&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[var(--text-primary)] " +
-  "[&_h3]:mt-4 [&_h3]:mb-1.5 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-[var(--text-primary)] " +
-  "[&_h4]:mt-3 [&_h4]:mb-1 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-[var(--text-primary)] " +
   "[&_hr]:my-5 [&_hr]:border-[var(--border-subtle)] " +
   "[&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 " +
   "[&_p]:my-2.5 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-[var(--brand-muted)] [&_pre]:p-3 " +
@@ -56,7 +53,7 @@ function renderRichContent(value: string) {
   const normalized = trimmed.replace(/^(?:---|\*\*\*|___)\s*$/gm, "\n<hr />\n");
   return normalized
     .split(/\n<hr \/>\n/)
-    .map((chunk) => markdownToHtml(chunk))
+    .map((chunk) => markdownToHtml(chunk, { standardHeadings: true }))
     .join("<hr />");
 }
 

@@ -118,8 +118,9 @@ export function getLessonOutlineRole(text: string) {
   if (/^\d+$/.test(marker)) return "point";
 }
 
-export function markdownToHtml(markdown: string, { lessonOutline = false } = {}) {
+export function markdownToHtml(markdown: string, { lessonOutline = false, standardHeadings = false } = {}) {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const headingPattern = standardHeadings ? /^(#{1,6})\s+(.+)$/ : /^(#{1,3})\s+(.+)$/;
   const html: string[] = [];
   let listType: "ul" | "ol" | null = null;
   let outlineDepth = 0;
@@ -153,7 +154,7 @@ export function markdownToHtml(markdown: string, { lessonOutline = false } = {})
       closeList();
       return;
     }
-    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    const headingMatch = trimmed.match(headingPattern);
     if (lessonOutline) {
       const outlineText = headingMatch?.[2] ?? trimmed;
       const role = getLessonOutlineRole(outlineText.replaceAll("**", ""));
@@ -193,7 +194,7 @@ export function markdownToHtml(markdown: string, { lessonOutline = false } = {})
     if (headingMatch) {
       closeList();
       outlineDepth = 0;
-      const level = lessonOutline && html.length === 0 ? 2 : headingMatch[1].length + 1;
+      const level = lessonOutline && html.length === 0 ? 2 : headingMatch[1].length + (standardHeadings ? 0 : 1);
       html.push(`<h${level}>${renderInlineMarkdown(headingMatch[2])}</h${level}>`);
       return;
     }
