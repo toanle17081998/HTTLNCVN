@@ -11,13 +11,13 @@ type ArticleMetadataPanelProps = {
   title: string;
   coverImageUrl: string;
   categoryId: string;
-  status: "draft" | "published";
+  status: "draft" | "internal" | "published";
   isSubmitting: boolean;
   submitState: SubmitState;
   onTitleChange: (v: string) => void;
   onCoverImageUrlChange: (v: string) => void;
   onCategoryIdChange: (v: string) => void;
-  onStatusChange: (v: "draft" | "published") => void;
+  onStatusChange: (v: "draft" | "internal" | "published") => void;
 };
 
 export function ArticleMetadataPanel({
@@ -73,11 +73,12 @@ export function ArticleMetadataPanel({
       <FormField htmlFor="article-status" label={t("article.form.status")}>
         <Dropdown
           id="article-status"
-          onChange={(e) => onStatusChange(e.target.value === "published" ? "published" : "draft")}
+          onChange={(e) => onStatusChange(e.target.value as "draft" | "internal" | "published")}
           value={status}
         >
-          <option value="draft">{t("course.form.status.draft")}</option>
-          <option value="published">{t("course.form.status.published")}</option>
+          <option value="published">{t("article.permission.public")}</option>
+          <option value="internal">{t("article.permission.internal")}</option>
+          <option value="draft">{t("article.permission.draft")}</option>
         </Dropdown>
       </FormField>
 

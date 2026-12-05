@@ -24,7 +24,7 @@ import {
 const PAGE_SIZE_DEFAULT = 4;
 
 export function ArticlePage() {
-  const { can, isLoading: authLoading } = useAuth();
+  const { can, isAuthenticated, isLoading: authLoading } = useAuth();
   const { t, localize } = useTranslation();
   const { confirm } = useFeedback();
   const { isInvalidParams, isPageOutOfRange, page, pageSize, searchParams, setPage, setPageSize, updateParams } =
@@ -54,7 +54,7 @@ export function ArticlePage() {
     {
       take: pageSize,
       skip: page * pageSize,
-      status: canManageArticle ? undefined : "published",
+      status: canManageArticle || isAuthenticated ? undefined : "published",
       category_id: selectedCategoryId,
       q: q || undefined,
     },
@@ -79,7 +79,7 @@ export function ArticlePage() {
     const nextParams = {
       take: pageSize,
       skip: (page + 1) * pageSize,
-      status: canManageArticle ? undefined : "published",
+      status: canManageArticle || isAuthenticated ? undefined : "published",
       category_id: selectedCategoryId,
       q: q || undefined,
     };
@@ -87,7 +87,7 @@ export function ArticlePage() {
       queryFn: () => articleApi.list(nextParams),
       queryKey: articleKeys.list(nextParams),
     });
-  }, [authLoading, canManageArticle, page, pageSize, q, queryClient, selectedCategoryId, total]);
+  }, [authLoading, canManageArticle, isAuthenticated, page, pageSize, q, queryClient, selectedCategoryId, total]);
 
   const scrollToList = useCallback(() => {
     listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

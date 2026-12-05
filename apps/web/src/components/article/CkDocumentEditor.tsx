@@ -12,6 +12,7 @@ import {
   AutoLink,
   BlockQuote,
   Bold,
+  ButtonView,
   Code,
   CodeBlock,
   DecoupledEditor,
@@ -31,6 +32,7 @@ import {
   ImageCaption,
   ImageInsert,
   ImageInsertViaUrl,
+  ImageInsertUI,
   ImageResize,
   ImageStyle,
   ImageTextAlternative,
@@ -44,6 +46,7 @@ import {
   List,
   ListProperties,
   MediaEmbed,
+  MenuBarMenuListItemButtonView,
   PageBreak,
   Paragraph,
   PasteFromOffice,
@@ -97,6 +100,7 @@ function ServerUploadAdapterPlugin(editor: Editor) {
 type CkDocumentEditorProps = {
   initialValue: string;
   onChange: (value: string) => void;
+  onOpenMediaLibrary: () => void;
   onReady: (editor: DecoupledEditor | null) => void;
   placeholder: string;
 };
@@ -104,6 +108,7 @@ type CkDocumentEditorProps = {
 export default function CkDocumentEditor({
   initialValue,
   onChange,
+  onOpenMediaLibrary,
   onReady,
   placeholder,
 }: CkDocumentEditorProps) {
@@ -112,13 +117,41 @@ export default function CkDocumentEditor({
   const [draft, setDraft] = useState<{ initialValue: string; html: string } | null>(null);
   const editorData = draft?.initialValue === initialValue ? draft.html : initialValue;
 
+  const mediaLibraryPlugin = useMemo(
+    () => (editor: Editor) => {
+      const imageInsert = editor.plugins.get(ImageInsertUI);
+      const insertImageCommand = editor.commands.get("insertImage")!;
+      const openLibrary = () => onOpenMediaLibrary();
+      const createButton = () => {
+        const button = new ButtonView(editor.locale);
+        button.set({ label: t("media.picker.insertFromGallery"), withText: true });
+        button.on("execute", openLibrary);
+        return button;
+      };
+
+      imageInsert.registerIntegration({
+        name: "mediaLibrary",
+        observable: insertImageCommand,
+        buttonViewCreator: createButton,
+        formViewCreator: createButton,
+        menuBarButtonViewCreator: () => {
+          const button = new MenuBarMenuListItemButtonView(editor.locale);
+          button.set({ label: t("media.picker.insertFromGallery") });
+          button.on("execute", openLibrary);
+          return button;
+        },
+      });
+    },
+    [onOpenMediaLibrary, t],
+  );
+
   const editorConfig = useMemo<EditorConfig>(
     () => ({
       licenseKey: "GPL",
       language: locale,
       placeholder,
       translations: locale === "vi" ? [vietnamese] : [],
-      extraPlugins: [ServerUploadAdapterPlugin],
+      extraPlugins: [ServerUploadAdapterPlugin, mediaLibraryPlugin],
       plugins: [
         Alignment,
         Autoformat,
@@ -259,6 +292,9 @@ export default function CkDocumentEditor({
         ],
       },
       image: {
+        insert: {
+          integrations: ["upload", "url", "mediaLibrary"],
+        },
         resizeOptions: [
           { name: "resizeImage:original", value: null, label: "Original" },
           { name: "resizeImage:25", value: "25", label: "25%" },
@@ -302,7 +338,7 @@ export default function CkDocumentEditor({
         ],
       },
     }),
-    [locale, placeholder, t],
+    [locale, mediaLibraryPlugin, placeholder, t],
   );
 
   return (

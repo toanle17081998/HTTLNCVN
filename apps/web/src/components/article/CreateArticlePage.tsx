@@ -101,7 +101,11 @@ function ArticleEditorPage({ afterSaveHref, editSlug, initialArticle }: ArticleE
 
   const [coverImageUrl, setCoverImageUrl] = useState(initialArticle?.cover_image_url ?? "");
   const [categoryId, setCategoryId] = useState(initialArticle?.category?.id ? String(initialArticle.category.id) : "");
-  const [status, setStatus] = useState<ArticleStatus>(initialArticle?.status === "published" ? "published" : "draft");
+  const [status, setStatus] = useState<ArticleStatus>(
+    initialArticle?.status === "published" || initialArticle?.status === "internal"
+      ? initialArticle.status
+      : "draft",
+  );
   const [submitState, setSubmitState] = useState<SubmitState>({ status: "idle", message: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -157,7 +161,7 @@ function ArticleEditorPage({ afterSaveHref, editSlug, initialArticle }: ArticleE
         ? await updateArticle.mutateAsync({ ...payload, status })
         : await createArticle.mutateAsync(payload);
 
-      if (!editSlug && status === "published") {
+      if (!editSlug && status !== "draft") {
         article = await articleApi.update(article.slug, { status });
       }
 
@@ -222,14 +226,15 @@ function ArticleEditorPage({ afterSaveHref, editSlug, initialArticle }: ArticleE
               />
             </FormField>
 
-            <FormField htmlFor="article-status" label={t("course.form.status")}>
+            <FormField htmlFor="article-status" label={t("article.form.permission")}>
               <Dropdown
                 id="article-status"
-                onChange={(event) => setStatus(event.target.value === "published" ? "published" : "draft")}
+                onChange={(event) => setStatus(event.target.value as ArticleStatus)}
                 value={status}
               >
-                <option value="draft">{t("course.form.status.draft")}</option>
-                <option value="published">{t("course.form.status.published")}</option>
+                <option value="published">{t("article.permission.public")}</option>
+                <option value="internal">{t("article.permission.internal")}</option>
+                <option value="draft">{t("article.permission.draft")}</option>
               </Dropdown>
             </FormField>
           </div>

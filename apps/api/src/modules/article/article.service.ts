@@ -7,6 +7,9 @@ import type {
   CreateArticleDto,
   UpdateArticleDto,
 } from './article.types';
+import type { JwtPayload } from '../../common/strategies/jwt.strategy';
+
+const ARTICLE_MANAGER_ROLES = new Set(['church_admin', 'system_admin']);
 
 @Injectable()
 export class ArticleService {
@@ -16,14 +19,33 @@ export class ArticleService {
     filters: { category_id?: number; q?: string; status?: string },
     skip: number,
     take: number,
+    user: JwtPayload | null,
   ): Promise<ArticleListResult> {
-    return this.articleRepository.findAll(filters, skip, take);
+    const allowedStatuses = ARTICLE_MANAGER_ROLES.has(user?.role ?? '')
+      ? filters.status ? [filters.status] : undefined
+      : user
+        ? filters.status
+          ? ['published', 'internal'].includes(filters.status) ? [filters.status] : []
+          : ['published', 'internal']
+        : filters.status && filters.status !== 'published' ? [] : ['published'];
+
+    return this.articleRepository.findAll(
+      { ...filters, status: undefined, statuses: allowedStatuses },
+      skip,
+      take,
+    );
   }
 
-  async findBySlug(slug: string): Promise<ArticleDto> {
+  async findBySlug(slug: string, user: JwtPayload | null = null): Promise<ArticleDto> {
     const article = await this.articleRepository.findBySlug(slug);
 
-    if (!article) {
+    const canView = article && (
+      article.status === 'published' ||
+      (article.status === 'internal' && Boolean(user)) ||
+      ARTICLE_MANAGER_ROLES.has(user?.role ?? '')
+    );
+
+    if (!canView) {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Article not found.' });
     }
 
@@ -45,7 +67,10 @@ export class ArticleService {
   }
 
   async delete(slug: string): Promise<void> {
-    await this.findBySlug(slug);
+    const article = await this.articleRepository.findBySlug(slug);
+    if (!article) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Article not found.' });
+    }
     await this.articleRepository.delete(slug);
   }
 

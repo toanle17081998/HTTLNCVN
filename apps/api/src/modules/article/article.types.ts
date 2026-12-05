@@ -42,5 +42,5 @@ export type CreateArticleDto = {
 };
 
 export type UpdateArticleDto = Partial<CreateArticleDto> & {
-  status?: 'draft' | 'published';
+  status?: 'draft' | 'internal' | 'published';
 };

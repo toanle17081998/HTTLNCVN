@@ -31,6 +31,7 @@ export class ArticleController {
   @Public()
   @Get()
   findAll(
+    @Request() req: { user: JwtPayload | null },
     @Query('status') status?: string,
     @Query('category_id') categoryId?: string,
     @Query('q') q?: string,
@@ -41,6 +42,7 @@ export class ArticleController {
       { q, status, category_id: categoryId !== undefined ? Number(categoryId) : undefined },
       Number(skip),
       Number(take),
+      req.user,
     );
   }
 
@@ -52,8 +54,11 @@ export class ArticleController {
 
   @Public()
   @Get(':slug')
-  findBySlug(@Param('slug') slug: string): Promise<ArticleDto> {
-    return this.articleService.findBySlug(slug);
+  findBySlug(
+    @Param('slug') slug: string,
+    @Request() req: { user: JwtPayload | null },
+  ): Promise<ArticleDto> {
+    return this.articleService.findBySlug(slug, req.user);
   }
 
   @Can('create', 'article')

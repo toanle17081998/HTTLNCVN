@@ -5,7 +5,7 @@ import { apiRequest } from "./client";
 import { resolveMediaUrl } from "./media";
 import { getStoredTokens } from "./auth";
 
-export type ArticleStatus = "draft" | "published";
+export type ArticleStatus = "draft" | "internal" | "published";
 
 export type ArticleCategory = {
   id: number;

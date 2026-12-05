@@ -17,7 +17,7 @@ export class ArticleRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(
-    filters: { category_id?: number; status?: string; q?: string },
+    filters: { category_id?: number; status?: string; statuses?: string[]; q?: string },
     skip: number,
     take: number,
   ): Promise<ArticleListResult> {
@@ -25,6 +25,7 @@ export class ArticleRepository {
     const where: Prisma.ArticleWhereInput = {
       deleted_at: null,
       ...(filters.status !== undefined && { status: filters.status }),
+      ...(filters.statuses !== undefined && { status: { in: filters.statuses } }),
       ...(filters.category_id !== undefined && { category_id: filters.category_id }),
       ...(search && {
         OR: [
@@ -137,7 +138,7 @@ export class ArticleRepository {
     const a = await this.prisma.article.update({
       data: {
         ...dto,
-        ...(dto.status === 'published' && { published_at: new Date() }),
+        ...((dto.status === 'published' || dto.status === 'internal') && { published_at: new Date() }),
       },
       include: { category: true, creator: true },
       where: { slug },

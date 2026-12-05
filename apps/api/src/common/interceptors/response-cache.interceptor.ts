@@ -9,7 +9,7 @@ import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 const CACHE_RULES: Array<{ allowAuth?: boolean; exactOrQuery?: boolean; prefix: string; ttlMs: number }> = [
   { allowAuth: true, prefix: '/api/pages/resolve', ttlMs: 30_000 },
   { allowAuth: true, prefix: '/api/pages/navigation', ttlMs: 30_000 },
-  { allowAuth: true, prefix: '/api/articles', ttlMs: 15_000 },
+  { prefix: '/api/articles', ttlMs: 15_000 },
   { allowAuth: true, exactOrQuery: true, prefix: '/api/courses', ttlMs: 15_000 },
   { prefix: '/api/courses', ttlMs: 15_000 },
   { allowAuth: true, prefix: '/api/course-categories', ttlMs: 60_000 },

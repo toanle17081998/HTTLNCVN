@@ -1,12 +1,12 @@
 "use client";
 
-import { Button, Text, Title, cn } from "@/components/ui";
+import { Text, Title, cn } from "@/components/ui";
 import { MediaPickerModal } from "@/components/media/MediaPickerModal";
 import { useTranslation } from "@/providers/I18nProvider";
-import { FolderOpen } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
   forwardRef,
+  useCallback,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -69,6 +69,7 @@ export const ModularEditor = forwardRef(function ModularEditor(
     () => normalizeInitialValue(initialValue, lessonOutline),
     [initialValue, lessonOutline],
   );
+  const openMediaLibrary = useCallback(() => setGalleryOpen(true), []);
 
   useImperativeHandle(ref, () => ({
     getCleanedValue: () => editorRef.current?.getData() ?? contentHtml,
@@ -88,27 +89,16 @@ export const ModularEditor = forwardRef(function ModularEditor(
         className,
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
-        <div>
-          <Title as="h2" variant="subsection">{label}</Title>
-          <Text className="mt-1" variant="small">
-            {hasMeaningfulRichHtml(contentHtml) ? "Editing document content" : placeholder}
-          </Text>
-        </div>
-        <Button
-          onClick={() => setGalleryOpen(true)}
-          size="sm"
-          title={t("media.picker.insertFromGallery")}
-          type="button"
-          variant="secondary"
-        >
-          <FolderOpen className="mr-1.5 h-4 w-4" />
-          {t("media.picker.insertFromGallery")}
-        </Button>
+      <div className="shrink-0 border-b border-[var(--border-subtle)] px-5 py-4">
+        <Title as="h2" variant="subsection">{label}</Title>
+        <Text className="mt-1" variant="small">
+          {hasMeaningfulRichHtml(contentHtml) ? "Editing document content" : placeholder}
+        </Text>
       </div>
 
       <CkDocumentEditor
         initialValue={normalizedInitialValue}
+        onOpenMediaLibrary={openMediaLibrary}
         onChange={(value) => {
           setContentHtml(value);
           onChange(value);
@@ -120,6 +110,7 @@ export const ModularEditor = forwardRef(function ModularEditor(
       />
 
       <MediaPickerModal
+        mediaKind="image"
         onClose={() => setGalleryOpen(false)}
         onSelect={(item) => {
           const editor = editorRef.current;
