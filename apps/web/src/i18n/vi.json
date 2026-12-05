@@ -914,6 +914,7 @@
   "media.gallery.selectAsset": "Chọn {name}",
   "media.gallery.deleteFolder": "Xóa thư mục (giữ lại tệp)",
   "media.gallery.searchPlaceholder": "Tìm kiếm ảnh, video...",
+  "media.gallery.driveUrl": "URL Google Drive",
   "media.gallery.uploading": "Đang tải lên...",
   "media.gallery.processing": "Đang xử lý...",
   "media.gallery.uploadFromComputer": "Tải từ máy tính",

@@ -914,6 +914,7 @@
   "media.gallery.selectAsset": "Select {name}",
   "media.gallery.deleteFolder": "Delete folder (keeps files)",
   "media.gallery.searchPlaceholder": "Search images and videos...",
+  "media.gallery.driveUrl": "Google Drive URL",
   "media.gallery.uploading": "Uploading...",
   "media.gallery.processing": "Processing...",
   "media.gallery.uploadFromComputer": "Upload from computer",

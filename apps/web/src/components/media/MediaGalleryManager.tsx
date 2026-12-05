@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   Copy,
+  Download,
   Folder,
   FolderPlus,
   Image as ImageIcon,
@@ -434,8 +435,8 @@ export function MediaGalleryManager({
 
       {/* Main gallery pane */}
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[200px] flex-1">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" />
             <Input
               className="pl-9"
@@ -454,21 +455,24 @@ export function MediaGalleryManager({
             type="file"
           />
           <Button
+            aria-label={uploadLabel}
+            aria-busy={uploading}
             variant="primary"
-            className="ml-auto"
+            className="shrink-0 max-sm:size-11 max-sm:px-0"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
             title={uploadLabel}
             type="button"
           >
-            <Upload className="mr-2 h-4 w-4" />
-            {uploading ? t("media.gallery.uploading") : uploadLabel}
+            <Upload aria-hidden="true" className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">{uploading ? t("media.gallery.uploading") : uploadLabel}</span>
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <Input
-            className="min-w-[200px] flex-1"
+            aria-label={t("media.gallery.driveUrl")}
+            className="min-w-0 flex-1"
             disabled={uploading}
             onChange={(e) => {
               setDriveUrl(e.target.value);
@@ -480,11 +484,13 @@ export function MediaGalleryManager({
                 void handleImportFromDrive();
               }
             }}
-            placeholder={t("admin.navigation.introDrivePlaceholder")}
+            placeholder={t("media.gallery.driveUrl")}
             type="url"
             value={driveUrl}
           />
           <Button
+            aria-label={t("admin.navigation.introDriveAdd")}
+            className="shrink-0 max-sm:size-11 max-sm:px-0"
             disabled={uploading || !driveUrl.trim()}
             onClick={() => void handleImportFromDrive()}
             size="sm"
@@ -492,7 +498,8 @@ export function MediaGalleryManager({
             type="button"
             variant="secondary"
           >
-            {t("admin.navigation.introDriveAdd")}
+            <Download aria-hidden="true" className="h-4 w-4 sm:hidden" />
+            <span className="hidden sm:inline">{t("admin.navigation.introDriveAdd")}</span>
           </Button>
         </div>
 
