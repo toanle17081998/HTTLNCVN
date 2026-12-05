@@ -67,6 +67,41 @@
   border-color: var(--border-strong);
 }
 
+:is(.ckeditor-document-scroll .ck-content, [data-selectable-content="article"]) .article-columns-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.ckeditor-document-scroll .ck-content .article-columns-two > .article-column {
+  min-width: 0;
+  border: 1px dashed var(--border-strong);
+  padding-inline: 0.5rem;
+}
+
+:is(.ckeditor-document-scroll .ck-content, [data-selectable-content="article"]) hr.article-section-break {
+  margin-block: 2rem;
+  border: 0;
+  border-top: 2px solid var(--border-strong);
+}
+
+[data-selectable-content="article"] figure.table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+[data-selectable-content="article"] .page-break {
+  display: none;
+}
+
+@media print {
+  [data-selectable-content="article"] .page-break {
+    display: block;
+    break-after: page;
+  }
+}
+
 .ckeditor-document-scroll .ck-editor__editable ::selection {
   background: var(--brand-muted);
   color: var(--text-primary);
@@ -89,6 +124,10 @@
 }
 
 @media (max-width: 768px) {
+  :is(.ckeditor-document-scroll .ck-content, [data-selectable-content="article"]) .article-columns-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .ckeditor-document-scroll {
     padding: 16px;
   }

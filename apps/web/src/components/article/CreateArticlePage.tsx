@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PageLayout } from "@/components/layout";
+import { ImagePickerField } from "@/components/media/ImagePickerField";
 import { Button, Card, FormField, Input, Dropdown, Title, Text } from "@/components/ui";
 import { useTranslation } from "@/providers/I18nProvider";
 import { articleApi } from "@/api/article";
@@ -19,6 +20,7 @@ import { type SubmitState } from "./articleEditorTypes";
 import { ModularEditor, type ModularEditorHandle } from "./ModularEditor";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { CategorySelect } from "./CategorySelect";
+import { normalizeWebUrl } from "./articleEditorUtils";
 
 function slugify(value: string) {
   return (
@@ -143,6 +145,13 @@ function ArticleEditorPage({ afterSaveHref, editSlug, initialArticle }: ArticleE
       return;
     }
 
+    const coverUrl = coverImageUrl.trim();
+    const normalizedCoverUrl = coverUrl ? normalizeWebUrl(coverUrl) : undefined;
+    if (coverUrl && !normalizedCoverUrl) {
+      setSubmitState({ status: "error", message: t("article.form.coverImageInvalid") });
+      return;
+    }
+
     setIsSubmitting(true);
 
     const nextSlug = editSlug || slugify(titles.en || titles.vi || "article");
@@ -150,7 +159,7 @@ function ArticleEditorPage({ afterSaveHref, editSlug, initialArticle }: ArticleE
       content_markdown_en: finalContents.en || finalContents.vi,
       content_markdown_vi: finalContents.vi || finalContents.en,
       ...(categoryId ? { category_id: Number(categoryId) } : {}),
-      cover_image_url: coverImageUrl.trim() || undefined,
+      cover_image_url: normalizedCoverUrl ?? (editSlug ? "" : undefined),
       slug: nextSlug,
       title_en: titles.en || titles.vi,
       title_vi: titles.vi || titles.en,
@@ -206,13 +215,14 @@ function ArticleEditorPage({ afterSaveHref, editSlug, initialArticle }: ArticleE
             />
           </FormField>
 
-          <div className="grid min-w-0 gap-6 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 md:grid-cols-3">
-            <FormField htmlFor="article-cover-image-url" label={t("course.form.coverImage")}>
-              <Input
+          <div className="grid min-w-0 gap-6 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <FormField htmlFor="article-cover-image-url" label={t("article.form.coverImageUrl")}>
+              <ImagePickerField
+                compact
+                folder="articles"
                 id="article-cover-image-url"
-                onChange={(event) => setCoverImageUrl(event.target.value)}
-                placeholder="https://example.com/image.jpg"
-                type="url"
+                onChange={setCoverImageUrl}
+                placeholder={t("article.form.coverImagePlaceholder")}
                 value={coverImageUrl}
               />
             </FormField>

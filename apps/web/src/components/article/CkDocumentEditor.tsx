@@ -52,6 +52,7 @@ import {
   PasteFromOffice,
   RemoveFormat,
   SelectAll,
+  ShowBlocks,
   SourceEditing,
   SpecialCharacters,
   SpecialCharactersEssentials,
@@ -118,25 +119,27 @@ export default function CkDocumentEditor({
   const editorData = draft?.initialValue === initialValue ? draft.html : initialValue;
 
   const mediaLibraryPlugin = useMemo(
-    () => (editor: Editor) => {
+    () => function MediaLibraryPlugin(editor: Editor) {
       const imageInsert = editor.plugins.get(ImageInsertUI);
-      const insertImageCommand = editor.commands.get("insertImage")!;
+      const getInsertImageCommand = () => editor.commands.get("insertImage")!;
       const openLibrary = () => onOpenMediaLibrary();
       const createButton = () => {
         const button = new ButtonView(editor.locale);
         button.set({ label: t("media.picker.insertFromGallery"), withText: true });
+        button.bind("isEnabled").to(getInsertImageCommand());
         button.on("execute", openLibrary);
         return button;
       };
 
       imageInsert.registerIntegration({
         name: "mediaLibrary",
-        observable: insertImageCommand,
+        observable: getInsertImageCommand,
         buttonViewCreator: createButton,
         formViewCreator: createButton,
         menuBarButtonViewCreator: () => {
           const button = new MenuBarMenuListItemButtonView(editor.locale);
           button.set({ label: t("media.picker.insertFromGallery") });
+          button.bind("isEnabled").to(getInsertImageCommand());
           button.on("execute", openLibrary);
           return button;
         },
@@ -150,8 +153,36 @@ export default function CkDocumentEditor({
       licenseKey: "GPL",
       language: locale,
       placeholder,
-      translations: locale === "vi" ? [vietnamese] : [],
-      extraPlugins: [ServerUploadAdapterPlugin, mediaLibraryPlugin],
+      ...(locale === "vi" && { translations: [vietnamese] }),
+      extraPlugins: [ServerUploadAdapterPlugin, mediaLibraryPlugin, function DocumentLayoutPlugin(editor: Editor) {
+        const controls = [
+          {
+            name: "insertTwoColumns",
+            label: t("editor.action.twoColumns"),
+            html: '<div class="article-columns article-columns-two"><div class="article-column"><p>&nbsp;</p></div><div class="article-column"><p>&nbsp;</p></div></div>',
+          },
+          {
+            name: "insertSectionBreak",
+            label: t("editor.action.sectionBreak"),
+            html: '<hr class="article-section-break">',
+          },
+        ];
+
+        for (const { name, label, html } of controls) {
+          editor.ui.componentFactory.add(name, (locale) => {
+            const button = new ButtonView(locale);
+            button.set({ label, withText: true, tooltip: true });
+            button.bind("isEnabled").to(editor.commands.get("horizontalLine")!);
+            button.on("execute", () => {
+              const view = editor.data.processor.toView(html);
+              const content = editor.data.toModel(view);
+              editor.model.insertContent(content);
+              editor.editing.view.focus();
+            });
+            return button;
+          });
+        }
+      }],
       plugins: [
         Alignment,
         Autoformat,
@@ -194,6 +225,7 @@ export default function CkDocumentEditor({
         PasteFromOffice,
         RemoveFormat,
         SelectAll,
+        ShowBlocks,
         SourceEditing,
         SpecialCharacters,
         SpecialCharactersEssentials,
@@ -248,12 +280,15 @@ export default function CkDocumentEditor({
           "insertImage",
           "mediaEmbed",
           "insertTable",
+          "insertTwoColumns",
           "blockQuote",
           "codeBlock",
           "horizontalLine",
+          "insertSectionBreak",
           "pageBreak",
           "specialCharacters",
           "|",
+          "showBlocks",
           "selectAll",
         ],
       },
@@ -328,6 +363,7 @@ export default function CkDocumentEditor({
         previewsInData: true,
       },
       table: {
+        tableToolbar: ["toggleTableCaption", "tableProperties"],
         contentToolbar: [
           "tableColumn",
           "tableRow",
