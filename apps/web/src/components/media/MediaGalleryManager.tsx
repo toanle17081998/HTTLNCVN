@@ -553,127 +553,124 @@ export function MediaGalleryManager({
               const isSelected = Boolean(selectedUrl && selectedUrl === item.url);
               const selectItem = mode === "picker" && onSelect ? () => onSelect(item) : undefined;
               const selectLabel = selectItem ? t("media.gallery.selectAsset", { name: item.originalName }) : undefined;
+              const AssetPreview = selectItem ? "button" : "div";
               return (
                 <Card
-                  aria-label={selectLabel}
                   className={cn(
                     "group flex flex-col overflow-hidden transition",
                     mode === "picker" && "cursor-pointer hover:border-[var(--brand-primary)]",
                     isSelected && "border-[var(--brand-primary)] ring-2 ring-[var(--brand-primary)]",
                   )}
                   key={item.filename}
-                  onClick={selectItem}
-                  onKeyDown={selectItem ? (event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      selectItem();
-                    }
-                  } : undefined}
-                  role={selectItem ? "button" : undefined}
-                  tabIndex={selectItem ? 0 : undefined}
-                  title={selectLabel}
                 >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-base)]">
-                    {isVideoMediaUrl(item.url) ? (
-                      <>
-                        <video
-                          className="h-full w-full object-cover"
-                          loop
-                          muted
-                          onMouseEnter={(e) => {
-                            void e.currentTarget.play().catch(() => undefined);
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.pause();
-                            e.currentTarget.currentTime = 0;
-                          }}
-                          playsInline
-                          preload="metadata"
+                  <AssetPreview
+                    aria-label={selectLabel}
+                    className="flex w-full flex-1 flex-col text-start"
+                    onClick={selectItem}
+                    title={selectLabel}
+                    type={selectItem ? "button" : undefined}
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-base)]">
+                      {isVideoMediaUrl(item.url) ? (
+                        <>
+                          <video
+                            className="h-full w-full object-cover"
+                            loop
+                            muted
+                            onMouseEnter={(e) => {
+                              void e.currentTarget.play().catch(() => undefined);
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.pause();
+                              e.currentTarget.currentTime = 0;
+                            }}
+                            playsInline
+                            preload="metadata"
+                            src={item.url}
+                          />
+                          <span className="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                            Video
+                          </span>
+                        </>
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          alt={item.originalName}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          loading="lazy"
                           src={item.url}
                         />
-                        <span className="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
-                          Video
+                      )}
+                      {isSelected ? (
+                        <span className="absolute right-2 top-2 rounded-full bg-[var(--brand-primary)] p-1 text-white shadow">
+                          <Check className="h-3.5 w-3.5" />
                         </span>
-                      </>
-                    ) : (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        alt={item.originalName}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                        loading="lazy"
-                        src={item.url}
-                      />
-                    )}
-                    {isSelected ? (
-                      <span className="absolute right-2 top-2 rounded-full bg-[var(--brand-primary)] p-1 text-white shadow">
-                        <Check className="h-3.5 w-3.5" />
-                      </span>
-                    ) : null}
-                  </div>
+                      ) : null}
+                    </div>
 
-                  <div className="flex flex-1 flex-col gap-2 p-2.5">
-                    <p
-                      className="truncate text-xs font-semibold text-[var(--text-primary)]"
-                      title={item.originalName}
-                    >
-                      {item.originalName}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-tertiary)]">
-                      {formatBytes(item.size)}
-                      {item.width && item.height ? ` • ${item.width}×${item.height}` : ""}
-                    </p>
-
-                    {mode === "manager" ? (
-                      <div
-                        className="mt-auto flex items-center gap-1 pt-1"
-                        onClick={(e) => e.stopPropagation()}
+                    <div className="flex flex-1 flex-col gap-2 p-2.5">
+                      <p
+                        className="truncate text-xs font-semibold text-[var(--text-primary)]"
+                        title={item.originalName}
                       >
-                        <Dropdown
-                          aria-label={t("media.gallery.moveToFolder")}
-                          className="h-8 flex-1 px-2 text-xs"
-                          onChange={(e) =>
-                            void moveImages.mutateAsync({
-                              filenames: [item.filename],
-                              folder: e.target.value,
-                            })
-                          }
-                          value={item.folder}
-                        >
-                          <option value="">{t("media.gallery.uncategorized")}</option>
-                          {folders.map((folder) => (
-                            <option key={folder.name} value={folder.name}>
-                              {folder.name}
-                            </option>
-                          ))}
-                        </Dropdown>
+                        {item.originalName}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-tertiary)]">
+                        {formatBytes(item.size)}
+                        {item.width && item.height ? ` • ${item.width}×${item.height}` : ""}
+                      </p>
+                    </div>
+                  </AssetPreview>
 
-                        <Button
-                          aria-label={t("media.gallery.copyUrl")}
-                          onClick={() => void handleCopy(item.url)}
-                          size="iconSm"
-                          title={t("media.gallery.copyUrl")}
-                          type="button"
-                          variant="ghost"
-                        >
-                          {copiedUrl === item.url ? (
-                            <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </Button>
-                        <Button
-                          aria-label={t("media.gallery.deleteImage")}
-                          className="text-[var(--status-danger)] hover:bg-[var(--status-danger-muted)]"
-                          disabled={deleteImage.isPending}
-                          onClick={() => void handleDeleteAsset(item)}
-                          size="iconSm"
-                          title={t("media.gallery.deleteImage")}
-                          type="button"
-                          variant="ghost"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
+                  <div className="mt-auto flex items-center gap-1 px-2.5 pb-2.5">
+                    {mode === "manager" ? (
+                      <Dropdown
+                        aria-label={t("media.gallery.moveToFolder")}
+                        className="h-8 flex-1 px-2 text-xs"
+                        onChange={(e) =>
+                          void moveImages.mutateAsync({
+                            filenames: [item.filename],
+                            folder: e.target.value,
+                          })
+                        }
+                        value={item.folder}
+                      >
+                        <option value="">{t("media.gallery.uncategorized")}</option>
+                        {folders.map((folder) => (
+                          <option key={folder.name} value={folder.name}>
+                            {folder.name}
+                          </option>
+                        ))}
+                      </Dropdown>
+                    ) : null}
+
+                    <Button
+                      aria-label={t("media.gallery.copyUrl")}
+                      onClick={() => void handleCopy(item.url)}
+                      size="iconSm"
+                      title={t("media.gallery.copyUrl")}
+                      type="button"
+                      variant="ghost"
+                    >
+                      {copiedUrl === item.url ? (
+                        <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                    {mode === "manager" ? (
+                      <Button
+                        aria-label={t("media.gallery.deleteImage")}
+                        className="text-[var(--status-danger)] hover:bg-[var(--status-danger-muted)]"
+                        disabled={deleteImage.isPending}
+                        onClick={() => void handleDeleteAsset(item)}
+                        size="iconSm"
+                        title={t("media.gallery.deleteImage")}
+                        type="button"
+                        variant="ghost"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     ) : null}
                   </div>
                 </Card>
